@@ -1,0 +1,48 @@
+:root {
+  --sfondo: #f9efe2;
+  --pannello: #f4e8da;
+  --testo: #232123;
+  --testo-chiaro: #5d564f;
+
+  --personaggi: #315e95;
+  --personaggi-chiaro: #e4e9f2;
+  --emozioni: #a13864;
+  --emozioni-chiaro: #f4dfe8;
+  --ambienti: #577026;
+  --ambienti-chiaro: #e8edd8;
+  --eventi: #a84d2f;
+  --eventi-chiaro: #f9e2d6;
+
+  --font: 'Montserrat Variable', Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--sfondo);
+  color: var(--testo);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
