@@ -14,6 +14,9 @@
   --eventi: #a84d2f;
   --eventi-chiaro: #f9e2d6;
 
+  /* Angoli delle carte: larghezza / altezza, sempre in proporzione */
+  --angoli: 6% / 4.26%;
+
   --altezza-menu: 62px;
 
   --font: 'Montserrat Variable', Arial, sans-serif;
@@ -54,6 +57,16 @@ button {
 
 a {
   color: inherit;
+}
+
+/* Carte: angoli arrotondati e ombra leggera */
+.carta {
+  display: block;
+  aspect-ratio: 66 / 93;
+  border-radius: var(--angoli);
+  box-shadow: 0 3px 8px rgb(75 60 50 / 26%);
+  object-fit: cover;
+  user-select: none;
 }
 
 /* Pulsanti, disegnati a pastello (il filtro è in FiltroPastello.vue) */
@@ -135,4 +148,35 @@ a {
   --chiaro: #fdf0f5;
   --colore: #fae1ea;
   --scuro: #f2c8d8;
+}
+
+.pulsante.arancio {
+  --chiaro: #fef3ec;
+  --colore: #fce6d8;
+  --scuro: #f5cdb6;
+}
+
+/* Pulsante verde e misura piccola */
+.pulsante.verde {
+  --chiaro: #f5faea;
+  --colore: #e6f0d0;
+  --scuro: #cfe0ab;
+}
+
+.pulsante.tondo {
+  min-width: 0;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font-size: 22px;
+}
+
+.pulsante.tondo::before {
+  border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
+  background: var(--colore);
+}
+
+.pulsante.tondo::after {
+  inset: 5px 1px -5px;
+  border-radius: 50%;
 }

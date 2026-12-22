@@ -7,7 +7,7 @@ const TOTALE = 16
 const SPESSORE = 1
 
 const props = defineProps({
-  // Il vinile: i contorni gli stanno intorno
+  // Il vinile, se c'è: i contorni gli stanno intorno
   disco: { type: Object, default: null },
   // Logo e pulsanti: i contorni non ci passano mai sotto
   liberi: { type: Array, default: () => [] },
@@ -81,10 +81,11 @@ function prepara(numero) {
 // Cerca un posto libero, provando con misure sempre più piccole
 function trovaPosto() {
   const zona = area.value.getBoundingClientRect()
-  const d = props.disco.getBoundingClientRect()
-  const centroX = d.left - zona.left + d.width / 2
-  const centroY = d.top - zona.top + d.height / 2
-  const raggioDisco = (d.width / 2) * 0.8
+  // Il vinile c'è solo nella Home
+  const d = props.disco?.getBoundingClientRect()
+  const centroX = d ? d.left - zona.left + d.width / 2 : 0
+  const centroY = d ? d.top - zona.top + d.height / 2 : 0
+  const raggioDisco = d ? (d.width / 2) * 0.8 : 0
 
   const occupati = [
     ...visibili.value.map((c) => c.spazio),
@@ -123,7 +124,7 @@ function trovaPosto() {
     // Punto del contorno più vicino al centro del vinile
     const vicinoX = Math.max(spazio.sinistra, Math.min(centroX, spazio.destra))
     const vicinoY = Math.max(spazio.sopra, Math.min(centroY, spazio.sotto))
-    if (Math.hypot(vicinoX - centroX, vicinoY - centroY) < raggioDisco) continue
+    if (d && Math.hypot(vicinoX - centroX, vicinoY - centroY) < raggioDisco) continue
 
     const tocca = occupati.some(
       (o) =>

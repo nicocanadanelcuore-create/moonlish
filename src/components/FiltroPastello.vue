@@ -5,6 +5,14 @@
       <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="onde" />
       <feDisplacementMap in="SourceGraphic" in2="onde" scale="8" xChannelSelector="R" yChannelSelector="G" />
     </filter>
+
+    <!-- Tratto di matita più ruvido, per i pannelli del gioco -->
+    <filter id="matita" x="-3%" y="-6%" width="106%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="11" result="onde" />
+      <feDisplacementMap in="SourceGraphic" in2="onde" scale="5" xChannelSelector="R" yChannelSelector="G" result="mosso" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="5" result="ruvido" />
+      <feDisplacementMap in="mosso" in2="ruvido" scale="2.2" xChannelSelector="G" yChannelSelector="R" />
+    </filter>
   </svg>
 </template>
 
