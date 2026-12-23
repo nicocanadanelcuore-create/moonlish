@@ -145,7 +145,8 @@ async function salva() {
         : { ...base, testo: testo.value.trim() },
     )
     emit('aggiunta', nuova)
-  } catch {
+  } catch (e) {
+    console.error(e)
     errore.value = 'Non sono riuscito a salvare. Controlla la connessione e riprova.'
   }
   occupato.value = false

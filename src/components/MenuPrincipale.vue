@@ -1,3 +1,8 @@
+<script setup>
+import { utente } from '../data/utente'
+import ProfiloUtente from './ProfiloUtente.vue'
+</script>
+
 <template>
   <header class="menu">
     <RouterLink to="/" class="logo">
@@ -8,6 +13,7 @@
       <RouterLink to="/" class="home">Home</RouterLink>
       <RouterLink to="/gioco" class="gioco">Gioco</RouterLink>
       <RouterLink to="/diario" class="diario">Diario</RouterLink>
+      <ProfiloUtente v-if="utente.id" :key="utente.id" />
     </nav>
   </header>
 </template>
@@ -53,6 +59,7 @@
 
 .voci {
   display: flex;
+  align-items: center;
   gap: 14px;
 }
 

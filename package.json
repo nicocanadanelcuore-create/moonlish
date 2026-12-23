@@ -18,6 +18,7 @@
     "@fontsource/patrick-hand": "^5.3.1",
     "@fontsource/rock-salt": "^5.3.1",
     "@fontsource/special-elite": "^5.3.1",
+    "firebase": "^13.5.1",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   },

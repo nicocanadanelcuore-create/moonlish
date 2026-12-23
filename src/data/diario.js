@@ -1,9 +1,53 @@
-import { reactive } from 'vue'
+import { Bytes, collection, doc, getDoc, onSnapshot, orderBy, query, runTransaction } from 'firebase/firestore'
+import { computed, reactive, watch } from 'vue'
+import { db } from '../firebase/database'
 import { inizioMese } from './mesi'
+import { supporto } from './supporti'
+import { utente } from './utente'
 
-// Le idee del diario. Per ora vivono solo finché la pagina è aperta:
-// quando colleghiamo Firebase cambia soltanto questo file.
-const diario = reactive({ idee: [] })
+// Dove stanno le cose nel database, per ogni persona:
+//   utenti/<persona>/idee     testo, cornice, stile e data
+//   utenti/<persona>/piccole  la foto leggera che si vede sulla parete
+//   utenti/<persona>/grandi   la foto grande, caricata solo quando la si apre
+const cartella = (nome) => collection(db, 'utenti', utente.id, nome)
+const documento = (nome, id) => doc(db, 'utenti', utente.id, nome, id)
+
+// "stato": fuori, carica, pronto, errore
+const diario = reactive({ idee: [], stato: 'fuori' })
+export const statoDiario = computed(() => diario.stato)
+
+// Resta in ascolto del museo di chi è entrato. Quando esce, si svuota tutto
+let smetti = null
+export function apriMuseo() {
+  smetti?.()
+  smetti = null
+  diario.idee.forEach(liberaFoto)
+  diario.idee = []
+  diario.stato = utente.id ? 'carica' : 'fuori'
+  if (!utente.id) return
+
+  smetti = onSnapshot(
+    query(cartella('idee'), orderBy('data', 'desc')),
+    { includeMetadataChanges: true },
+    (risposta) => {
+      // Senza connessione arriva un elenco vuoto che non è quello vero
+      if (risposta.metadata.fromCache && risposta.empty) {
+        if (!diario.idee.length) diario.stato = 'errore'
+        return
+      }
+      const gia = new Map(diario.idee.map((i) => [i.id, i]))
+      diario.idee = risposta.docs
+        .map((d) => gia.get(d.id) ?? { ...d.data(), id: d.id, data: d.data().data.toDate() })
+        .filter((i) => supporto(i.supporto))
+      diario.stato = 'pronto'
+    },
+    (e) => {
+      console.error(e)
+      diario.stato = 'errore'
+    },
+  )
+}
+watch(() => utente.id, apriMuseo, { immediate: true, flush: 'sync' })
 
 const stessoMese = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()
 
@@ -21,29 +65,111 @@ export function mesiConIdee() {
   return [...mesi.values()]
 }
 
-export async function aggiungiIdea(idea) {
-  const nuova = { data: new Date(), ...idea, id: crypto.randomUUID() }
-  diario.idee.push(nuova)
+// Idea e foto si salvano insieme: o riesce tutto, o niente
+export async function aggiungiIdea({ immagine, blob, ...idea }) {
+  const id = doc(cartella('idee')).id
+  const persona = utente.id
+  const data = new Date()
+  const dati = JSON.parse(JSON.stringify({ ...idea, foto: !!blob }))
+  const piccola = blob && (await inByte(await rimpicciolisci(blob)))
+  const grande = blob && (await inByte(blob))
+
+  await runTransaction(db, async (salva) => {
+    salva.set(documento('idee', id), { ...dati, data })
+    if (blob) {
+      salva.set(documento('piccole', id), { foto: piccola })
+      salva.set(documento('grandi', id), { foto: grande })
+    }
+  })
+
+  const nuova = { ...dati, id, data, immagine, grande: immagine }
+  if (utente.id !== persona) return nuova
+  // Se il database l'ha già mandata indietro, le diamo solo la foto
+  const arrivata = diario.idee.find((i) => i.id === id)
+  if (arrivata) Object.assign(arrivata, { immagine, grande: immagine })
+  else diario.idee.push(nuova)
   return nuova
 }
 
-export async function eliminaIdea(id) {
-  diario.idee = diario.idee.filter((i) => i.id !== id)
+export async function eliminaIdea(idea) {
+  await runTransaction(db, async (salva) => {
+    salva.delete(documento('idee', idea.id))
+    if (idea.foto) {
+      salva.delete(documento('piccole', idea.id))
+      salva.delete(documento('grandi', idea.id))
+    }
+  })
+  diario.idee = diario.idee.filter((i) => i.id !== idea.id)
+  liberaFoto(idea)
 }
 
-// Rimpicciolisce la foto prima di salvarla: carica più in fretta e occupa meno
-export async function preparaFoto(file) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const scala = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+// Le foto si scaricano solo quando servono, e una volta sola
+const inArrivo = new Set()
+async function scarica(idea, nome, campo) {
+  const chiave = `${nome}/${idea.id}`
+  if (!idea.id || !idea.foto || idea[campo] || inArrivo.has(chiave)) return
+  inArrivo.add(chiave)
+  const persona = utente.id
+  try {
+    const risposta = await getDoc(documento(nome, idea.id))
+    if (risposta.exists() && utente.id === persona) {
+      idea[campo] = URL.createObjectURL(
+        new Blob([risposta.data().foto.toUint8Array()], { type: 'image/jpeg' }),
+      )
+    }
+  } catch (e) {
+    console.error(e)
+  }
+  inArrivo.delete(chiave)
+}
+export const caricaPiccola = (idea) => scarica(idea, 'piccole', 'immagine')
+export const caricaGrande = (idea) => scarica(idea, 'grandi', 'grande')
+
+function liberaFoto(idea) {
+  for (const url of new Set([idea.immagine, idea.grande])) if (url) URL.revokeObjectURL(url)
+}
+
+const inByte = async (blob) => Bytes.fromUint8Array(new Uint8Array(await blob.arrayBuffer()))
+
+const inJpeg = (tela, qualita) => new Promise((fatto) => tela.toBlob(fatto, 'image/jpeg', qualita))
+
+function disegna(bitmap, scala) {
   const tela = document.createElement('canvas')
-  tela.width = Math.round(bitmap.width * scala)
-  tela.height = Math.round(bitmap.height * scala)
+  tela.width = Math.max(1, Math.round(bitmap.width * scala))
+  tela.height = Math.max(1, Math.round(bitmap.height * scala))
   const ctx = tela.getContext('2d')
   // I disegni trasparenti vanno su carta chiara, non su nero
   ctx.fillStyle = '#fffaf2'
   ctx.fillRect(0, 0, tela.width, tela.height)
   ctx.drawImage(bitmap, 0, 0, tela.width, tela.height)
+  return tela
+}
+
+// La versione leggera per la parete
+async function rimpicciolisci(blob) {
+  const bitmap = await createImageBitmap(blob)
+  const { width, height } = bitmap
+  const scala = Math.min(1, 560 / Math.min(width, height), 1100 / Math.max(width, height))
+  const tela = disegna(bitmap, scala)
   bitmap.close()
-  const blob = await new Promise((fatto) => tela.toBlob(fatto, 'image/jpeg', 0.86))
+  return inJpeg(tela, 0.8)
+}
+
+// Prepara la foto grande. Un documento del database può pesare al massimo
+// 1 MB: se serve, si abbassa un po' la qualità e poi la grandezza
+const PESO_MASSIMO = 900_000
+export async function preparaFoto(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  let lato = 1600
+  let tela, blob
+  do {
+    tela = disegna(bitmap, Math.min(1, lato / Math.max(bitmap.width, bitmap.height)))
+    for (const qualita of [0.86, 0.76, 0.64]) {
+      blob = await inJpeg(tela, qualita)
+      if (blob.size <= PESO_MASSIMO) break
+    }
+    lato *= 0.75
+  } while (blob.size > PESO_MASSIMO)
+  bitmap.close()
   return { blob, url: URL.createObjectURL(blob), larga: tela.width, alta: tela.height }
 }

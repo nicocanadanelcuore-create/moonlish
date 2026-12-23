@@ -1,12 +1,13 @@
 <script setup>
-import { computed, nextTick, ref, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import ArchivioMesi from '../components/ArchivioMesi.vue'
 import GuidaDiario from '../components/GuidaDiario.vue'
 import IdeaGrande from '../components/IdeaGrande.vue'
 import NuovaIdea from '../components/NuovaIdea.vue'
 import PareteMuseo from '../components/PareteMuseo.vue'
-import { eliminaIdea, ideeDelMese } from '../data/diario'
+import { apriMuseo, eliminaIdea, ideeDelMese, statoDiario } from '../data/diario'
 import { inizioMese, nomeMese, tintaMese } from '../data/mesi'
+import { entra, utente } from '../data/utente'
 
 const oggi = inizioMese(new Date())
 const mese = ref(oggi)
@@ -20,6 +21,40 @@ const guida = ref(false)
 const meseAttuale = computed(() => mese.value.getTime() === oggi.getTime())
 const idee = computed(() => ideeDelMese(mese.value))
 
+// Per appendere bisogna entrare: il + richiama il cartello con il login
+const invito = ref(null)
+const errore = ref('')
+const attesa = ref(false)
+
+function aggiungi() {
+  if (utente.id) nuova.value = true
+  else if (invito.value) {
+    invito.value.querySelector('button').focus()
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      invito.value.animate(
+        [{ rotate: '0deg' }, { rotate: '-3deg', scale: 1.05 }, { rotate: '3deg', scale: 1.05 }, { rotate: '0deg' }],
+        { duration: 450, easing: 'ease-in-out' },
+      )
+    }
+  }
+}
+
+async function accedi() {
+  attesa.value = true
+  errore.value = await entra()
+  attesa.value = false
+}
+
+// Chi esce non deve lasciare aperta un'idea o un popup
+watch(
+  () => utente.id,
+  () => {
+    aperta.value = null
+    nuova.value = false
+    errore.value = ''
+  },
+)
+
 function vai(nuovo) {
   archivio.value = false
   verso.value = nuovo > mese.value ? 'avanti' : 'indietro'
@@ -31,6 +66,7 @@ function cambia(passo) {
 }
 
 function apri(idea, origine) {
+  nonEliminata.value = ''
   aperta.value = { idea, origine }
 }
 
@@ -42,9 +78,19 @@ async function aggiunta(idea) {
   parete.value?.mostra(idea.id)
 }
 
+const elimino = ref(false)
+const nonEliminata = ref('')
 async function elimina(idea) {
-  aperta.value = null
-  await eliminaIdea(idea.id)
+  elimino.value = true
+  nonEliminata.value = ''
+  try {
+    await eliminaIdea(idea)
+    aperta.value = null
+  } catch (e) {
+    console.error(e)
+    nonEliminata.value = 'Non sono riuscito a eliminarla. Controlla la connessione e riprova.'
+  }
+  elimino.value = false
 }
 </script>
 
@@ -62,8 +108,14 @@ async function elimina(idea) {
           @apri="apri"
         />
 
-        <p v-if="!idee.length" class="vuoto">
-          <template v-if="meseAttuale">
+        <p v-if="utente.id && !idee.length" class="vuoto">
+          <template v-if="statoDiario === 'carica'">Sto aprendo il tuo museo…</template>
+          <template v-else-if="statoDiario === 'errore'">
+            <strong>Non riesco ad aprire il tuo museo</strong><br />
+            Controlla la connessione e
+            <button class="riprova" @click="apriMuseo">riprova</button>
+          </template>
+          <template v-else-if="meseAttuale">
             <strong>Il tuo museo è ancora vuoto</strong><br />
             Clicca su <strong>+</strong> e appendi la prima idea del mese.<br />
             <small>È la prima volta? Clicca su <strong>?</strong> in alto</small>
@@ -72,6 +124,17 @@ async function elimina(idea) {
         </p>
       </div>
     </Transition>
+
+    <!-- Senza login il museo è vuoto e il cartello invita a entrare -->
+    <div v-if="utente.pronto && !utente.id" ref="invito" class="vuoto invito">
+      <strong>Qui nasce il tuo museo delle idee</strong><br />
+      Entra per appendere le tue idee e ritrovarle sempre.
+      <button class="pulsante rosa" :disabled="attesa" @click="accedi">
+        {{ attesa ? 'Un attimo…' : 'Entra con Google' }}
+      </button>
+      <small v-if="errore" class="errore" role="alert">{{ errore }}</small>
+      <small v-else>È personale: gli altri non vedono le tue idee</small>
+    </div>
 
     <button class="pulsante tondo aiuto" aria-label="Come funziona il diario" @click="guida = true">?</button>
 
@@ -82,7 +145,7 @@ async function elimina(idea) {
       </button>
     </div>
 
-    <button class="pulsante tondo aggiungi" aria-label="Aggiungi un'idea" @click="nuova = true">+</button>
+    <button class="pulsante tondo aggiungi" aria-label="Aggiungi un'idea" @click="aggiungi">+</button>
 
     <div class="frecce">
       <button class="pulsante tondo" aria-label="Mese precedente" @click="cambia(-1)">‹</button>
@@ -101,6 +164,8 @@ async function elimina(idea) {
       v-if="aperta"
       :idea="aperta.idea"
       :origine="aperta.origine"
+      :occupato="elimino"
+      :errore="nonEliminata"
       @chiudi="aperta = null"
       @elimina="elimina"
     />
@@ -155,6 +220,49 @@ async function elimina(idea) {
   font-size: 17px;
   text-align: center;
   pointer-events: none;
+}
+
+.riprova {
+  color: var(--personaggi);
+  font-weight: 700;
+  text-decoration: underline;
+  pointer-events: auto;
+}
+
+.invito {
+  display: grid;
+  justify-items: center;
+  width: min(430px, calc(100% - 28px));
+  max-width: none;
+  padding: 24px 30px 20px;
+  pointer-events: auto;
+}
+
+.invito br {
+  display: none;
+}
+
+.invito strong {
+  margin-bottom: 4px;
+  font-size: 19px;
+  text-wrap: balance;
+  line-height: 1.3;
+}
+
+.invito .pulsante {
+  margin: 20px 0 18px;
+  padding: 14px 44px;
+  font-size: 15px;
+}
+
+.invito .pulsante::before {
+  background-position: left 15px center, right 15px center, 0 0, 0 0, 0 0, 0 0;
+  background-size: 16px, 16px, auto, auto, auto, auto;
+}
+
+.invito .errore {
+  color: #b02a2a;
+  font-weight: 600;
 }
 
 .vuoto::before,

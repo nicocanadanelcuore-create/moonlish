@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Ogni persona ha la sua cartella: solo lei, dopo il login,
+    // può leggere, aggiungere ed eliminare quello che contiene.
+    match /utenti/{persona}/{raccolta}/{idea} {
+      allow read, create, delete: if request.auth != null
+        && request.auth.uid == persona
+        && raccolta in ['idee', 'piccole', 'grandi'];
+    }
+
+    // Tutto quello che non è scritto qui sopra è vietato.
+  }
+}

@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { anima, differenza } from '../data/animazioni'
+import { caricaGrande } from '../data/diario'
 import { supporto } from '../data/supporti'
 import IdeaParete from './IdeaParete.vue'
 
@@ -8,6 +9,9 @@ const props = defineProps({
   idea: { type: Object, required: true },
   // L'idea piccola sulla parete: da lì parte e lì ritorna
   origine: { type: Object, required: true },
+  // Mentre si elimina, e se non ci si riesce
+  occupato: { type: Boolean, default: false },
+  errore: { type: String, default: '' },
 })
 
 const emit = defineEmits(['chiudi', 'elimina'])
@@ -49,6 +53,7 @@ function tasto(e) {
 }
 
 onMounted(() => {
+  caricaGrande(props.idea)
   anima(velo.value, [{ opacity: 0 }, { opacity: 1 }], { duration: 350 })
   anima(quadro.value, passi(), { duration: 480, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.12)' })
   primo.value.focus({ preventScroll: true })
@@ -63,7 +68,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', tasto))
       <div ref="velo" class="velo"></div>
 
       <div class="palco" @click.self="chiudi">
-        <img v-if="fotoIntera" class="foto-intera" :src="idea.immagine" :alt="idea.titolo || 'Foto intera'" />
+        <img v-if="fotoIntera" class="foto-intera" :src="idea.grande || idea.immagine" :alt="idea.titolo || 'Foto intera'" />
         <div
           v-show="!fotoIntera"
           ref="quadro"
@@ -77,14 +82,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', tasto))
       <div class="barra">
         <p>
           <strong v-if="idea.titolo">{{ idea.titolo }}</strong>
-          <span>{{ data }}</span>
+          <span v-if="errore" role="alert">{{ errore }}</span>
+          <span v-else>{{ data }}</span>
         </p>
         <div class="azioni">
           <button v-if="idea.immagine" class="piccolo" @click="fotoIntera = !fotoIntera">
             {{ fotoIntera ? 'Con la cornice' : 'Foto intera' }}
           </button>
           <button v-if="!conferma" class="piccolo" @click="conferma = true">Elimina</button>
-          <button v-else class="piccolo rosso" @click="emit('elimina', idea)">Sì, elimina</button>
+          <button v-else class="piccolo rosso" :disabled="occupato" @click="emit('elimina', idea)">
+            {{ occupato ? 'Un attimo…' : 'Sì, elimina' }}
+          </button>
           <button ref="primo" class="piccolo" @click="chiudi">Chiudi</button>
         </div>
       </div>

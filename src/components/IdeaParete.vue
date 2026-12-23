@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { caricaPiccola } from '../data/diario'
 import { scritture } from '../data/stile'
 import { forma, immagine, supporto } from '../data/supporti'
 import FrancoBollo from './FrancoBollo.vue'
@@ -10,6 +11,9 @@ const props = defineProps({
   // In grande il testo si legge tutto, scorrendo se è lungo
   intera: { type: Boolean, default: false },
 })
+
+// La foto arriva dal database la prima volta che l'idea si vede
+onMounted(() => caricaPiccola(props.idea))
 
 const s = computed(() => supporto(props.idea.supporto))
 const stile = computed(() => props.idea.stile ?? {})
@@ -92,7 +96,7 @@ const zona = ([sinistra, sopra, larga, alta]) => ({
       >
         <img
           v-if="idea.immagine"
-          :src="idea.immagine"
+          :src="(intera && idea.grande) || idea.immagine"
           :alt="idea.titolo || 'Immagine del diario'"
           :style="{ objectPosition: `${idea.fuoco?.x ?? 50}% ${idea.fuoco?.y ?? 50}%` }"
           draggable="false"
@@ -257,6 +261,13 @@ const zona = ([sinistra, sopra, larga, alta]) => ({
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: appare 0.4s;
+}
+
+@keyframes appare {
+  from {
+    opacity: 0;
+  }
 }
 
 .testo {
