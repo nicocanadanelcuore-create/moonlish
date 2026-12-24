@@ -47,6 +47,8 @@ onBeforeUnmount(() => {
 .profilo {
   position: relative;
   flex: none;
+  /* Il centro del cerchio è in linea con ? e pennello del Diario */
+  margin-right: -9px;
 }
 
 .tondo {
@@ -123,6 +125,10 @@ button:focus-visible {
 }
 
 @media (max-width: 600px) {
+  .profilo {
+    margin-right: 4px;
+  }
+
   .tondo {
     width: 34px;
     height: 34px;

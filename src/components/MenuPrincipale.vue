@@ -6,7 +6,7 @@ import ProfiloUtente from './ProfiloUtente.vue'
 <template>
   <header class="menu">
     <RouterLink to="/" class="logo">
-      <img src="/assets/logo/logo.png" alt="Possibilia, torna alla Home" />
+      <img src="/assets/logo/logo.webp" alt="Possibilia, torna alla Home" />
     </RouterLink>
 
     <nav class="voci" aria-label="Menu principale">

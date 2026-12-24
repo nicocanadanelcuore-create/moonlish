@@ -26,6 +26,11 @@ const passi = [
     nome: 'Ritrova',
     testo: 'Clicca sul calendario: nell’archivio ci sono tutte le tue sale, mese per mese.',
   },
+  {
+    colore: 'personaggi',
+    nome: 'Arreda',
+    testo: 'Clicca sul pennello e scegli una scultura da mettere nella sala: una per ogni mese.',
+  },
 ]
 
 function tasto(e) {

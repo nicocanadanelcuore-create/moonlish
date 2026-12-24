@@ -1,5 +1,5 @@
 // I 4 mazzi, nell'ordine in cui le carte vanno messe sul tavolo.
-// "file" è l'inizio del nome delle immagini: personaggio1.png, personaggioretro.png…
+// "file" è l'inizio del nome delle immagini: personaggio1.webp, personaggioretro.webp…
 // I titoli seguono i numeri dei file: il primo è la carta 1, l'ultimo la 22.
 export const mazzi = [
   {
@@ -55,7 +55,7 @@ export const mazzi = [
 // Quanto ci mette ogni mazzo a mescolarsi, in millisecondi
 export const DURATA_MESCOLA = 1050
 
-export const immagineRetro = (mazzo) => `/assets/carte/${mazzo.file}retro.png`
+export const immagineRetro = (mazzo) => `/assets/carte/${mazzo.file}retro.webp`
 
 // Crea le 22 carte di un mazzo
 export function creaCarte(mazzo, priorita) {
@@ -64,6 +64,6 @@ export function creaCarte(mazzo, priorita) {
     mazzo: mazzo.id,
     priorita,
     titolo,
-    immagine: `/assets/carte/${mazzo.file}${i + 1}.png`,
+    immagine: `/assets/carte/${mazzo.file}${i + 1}.webp`,
   }))
 }

@@ -12,8 +12,8 @@ const contatti = ref(null)
   <main class="home">
     <!-- 1. Sfondo -->
     <picture>
-      <source media="(orientation: portrait)" srcset="/assets/sfondi/sfondo-home-mobile.png" />
-      <img class="sfondo" src="/assets/sfondi/sfondo-home.png" alt="" />
+      <source media="(orientation: portrait)" srcset="/assets/sfondi/sfondo-home-mobile.webp" />
+      <img class="sfondo" src="/assets/sfondi/sfondo-home.webp" alt="" />
     </picture>
 
     <!-- 2. Contorni che appaiono e spariscono -->
@@ -21,13 +21,13 @@ const contatti = ref(null)
 
     <!-- 3. Vinile che gira -->
     <div ref="disco" class="disco">
-      <img class="ombra" src="/assets/sfondi/vinile.png" alt="" />
-      <img class="vinile" src="/assets/sfondi/vinile.png" alt="" />
+      <img class="ombra" src="/assets/sfondi/vinile.webp" alt="" />
+      <img class="vinile" src="/assets/sfondi/vinile.webp" alt="" />
     </div>
 
     <!-- 4. Logo e pulsanti -->
     <h1 ref="logo" class="logo">
-      <img src="/assets/logo/logo.png" alt="Possibilia" />
+      <img src="/assets/logo/logo.webp" alt="Possibilia" />
     </h1>
 
     <div ref="pulsanti" class="pulsanti">

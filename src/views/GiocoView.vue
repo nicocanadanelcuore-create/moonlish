@@ -149,7 +149,7 @@ function chiudi() {
   inset: 0;
   z-index: -1;
   /* Finché l'illustrazione non c'è si vede il turchese */
-  background: #14b3bd url('/assets/sfondi/sfondo-gioco.png') center / cover;
+  background: #14b3bd url('/assets/sfondi/sfondo-gioco.webp') center / cover;
   filter: hue-rotate(0deg);
   animation: cambia-colore 80s linear infinite;
 }
@@ -266,7 +266,7 @@ function chiudi() {
   }
 
   .gioco::before {
-    background-image: url('/assets/sfondi/sfondo-gioco-mobile.png');
+    background-image: url('/assets/sfondi/sfondo-gioco-mobile.webp');
   }
 
   .mazzi {

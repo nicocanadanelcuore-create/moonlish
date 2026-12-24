@@ -1,7 +1,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { mesiConIdee } from '../data/diario'
+import { mesiConIdee, sculturaDelMese } from '../data/diario'
 import { inizioMese, nomeMese, tintaMese } from '../data/mesi'
+import { immagineScultura } from '../data/sculture'
 import IdeaParete from './IdeaParete.vue'
 import SegnoMano from './SegnoMano.vue'
 
@@ -56,6 +57,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', tasto))
                       <IdeaParete :idea="idea" />
                     </span>
                   </span>
+                  <img v-if="sculturaDelMese(s.mese)" class="scultura" :src="immagineScultura(sculturaDelMese(s.mese))" alt="" />
                 </span>
                 <strong>{{ nomeMese(s.mese) }}</strong>
                 <small>{{ quante(s.idee.length) }}</small>
@@ -190,6 +192,16 @@ li {
   align-items: center;
   justify-content: space-evenly;
   gap: 5%;
+}
+
+.stanza .scultura {
+  position: absolute;
+  right: 6%;
+  bottom: 2%;
+  width: 20%;
+  height: 46%;
+  object-fit: contain;
+  object-position: 50% 100%;
 }
 
 .opera {

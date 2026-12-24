@@ -73,7 +73,7 @@ function prepara(numero) {
       }
       dopo.toBlob((blob) => fatto(blob && URL.createObjectURL(blob)))
     }
-    img.src = `/assets/contorni/contorno${numero}.png`
+    img.src = `/assets/contorni/contorno${numero}.webp`
   })
   return pronti[numero]
 }

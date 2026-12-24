@@ -9,7 +9,7 @@ defineProps({
 <template>
   <span class="bollo">
     <span class="dentelli">
-      <img :src="`/assets/carte/${carta}.png`" alt="" draggable="false" />
+      <span class="foto"><img :src="`/assets/carte/${carta}.webp`" alt="" draggable="false" /></span>
     </span>
     <svg viewBox="0 0 120 80" aria-hidden="true">
       <circle cx="34" cy="40" r="28" />
@@ -40,11 +40,21 @@ defineProps({
     linear-gradient(black, black) center / 90cqw calc(100% - 10cqw) no-repeat;
 }
 
-.dentelli img {
-  width: 100%;
+/* Da vicino: si vede il personaggio e non il testo della carta */
+.foto {
+  position: relative;
+  display: block;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 26%;
+  overflow: hidden;
+}
+
+.foto img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 140%;
+  max-width: none;
+  translate: -50% -40%;
 }
 
 svg {

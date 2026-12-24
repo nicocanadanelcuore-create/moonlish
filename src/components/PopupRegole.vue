@@ -58,8 +58,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', tasto))
     <div class="regole" role="dialog" aria-modal="true" aria-labelledby="titolo-regole" @click="emit('chiudi')">
       <!-- Sfondo della Home con i contorni -->
       <picture>
-        <source media="(orientation: portrait)" srcset="/assets/sfondi/sfondo-home-mobile.png" />
-        <img class="sfondo" src="/assets/sfondi/sfondo-home.png" alt="" />
+        <source media="(orientation: portrait)" srcset="/assets/sfondi/sfondo-home-mobile.webp" />
+        <img class="sfondo" src="/assets/sfondi/sfondo-home.webp" alt="" />
       </picture>
       <ContorniAnimati :liberi="[logo]" />
 
@@ -67,7 +67,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', tasto))
 
       <div class="scorri">
         <div class="contenuto">
-          <img ref="logo" class="logo" src="/assets/logo/logo.png" alt="Possibilia" />
+          <img ref="logo" class="logo" src="/assets/logo/logo.webp" alt="Possibilia" />
 
           <header class="foglio">
             <h2 id="titolo-regole">

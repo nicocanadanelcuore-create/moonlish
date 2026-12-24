@@ -5,8 +5,12 @@ import GuidaDiario from '../components/GuidaDiario.vue'
 import IdeaGrande from '../components/IdeaGrande.vue'
 import NuovaIdea from '../components/NuovaIdea.vue'
 import PareteMuseo from '../components/PareteMuseo.vue'
-import { apriMuseo, eliminaIdea, ideeDelMese, statoDiario } from '../data/diario'
+import ScegliScultura from '../components/ScegliScultura.vue'
+import StatuaMuseo from '../components/StatuaMuseo.vue'
+import { anima } from '../data/animazioni'
+import { apriMuseo, eliminaIdea, ideeDelMese, sculturaDelMese, statoDiario } from '../data/diario'
 import { inizioMese, nomeMese, tintaMese } from '../data/mesi'
+import { datiScultura } from '../data/sculture'
 import { entra, utente } from '../data/utente'
 
 const oggi = inizioMese(new Date())
@@ -18,16 +22,40 @@ const aperta = shallowRef(null)
 
 const archivio = ref(false)
 const guida = ref(false)
+const arreda = ref(false)
+
+// Mentre l'adesivo vola, la scultura vera resta nascosta; all'arrivo si assesta
+const inVolo = ref(false)
+const postoScultura = ref(null)
+const immaginePosto = () => postoScultura.value?.querySelector('img')
+
+async function volo(adesso) {
+  inVolo.value = adesso
+  if (adesso) return
+  await nextTick()
+  const posto = postoScultura.value
+  if (!posto) return
+  anima(
+    posto,
+    [
+      { transform: 'scale(1.1, 0.88)' },
+      { transform: 'scale(0.96, 1.05)', offset: 0.45 },
+      { transform: 'scale(1.02, 0.98)', offset: 0.75 },
+      { transform: 'none' },
+    ],
+    { duration: 420, easing: 'ease-out' },
+  )
+}
 const meseAttuale = computed(() => mese.value.getTime() === oggi.getTime())
 const idee = computed(() => ideeDelMese(mese.value))
 
-// Per appendere bisogna entrare: il + richiama il cartello con il login
+// Per appendere e arredare bisogna entrare: + e pennello richiamano il cartello con il login
 const invito = ref(null)
 const errore = ref('')
 const attesa = ref(false)
 
-function aggiungi() {
-  if (utente.id) nuova.value = true
+function seDentro(apriPopup) {
+  if (utente.id) apriPopup()
   else if (invito.value) {
     invito.value.querySelector('button').focus()
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -51,6 +79,7 @@ watch(
   () => {
     aperta.value = null
     nuova.value = false
+    arreda.value = false
     errore.value = ''
   },
 )
@@ -108,6 +137,21 @@ async function elimina(idea) {
           @apri="apri"
         />
 
+        <!-- La scultura del mese, davanti a tutto. Cliccandola si cambia -->
+        <Transition name="posa">
+          <button
+            v-if="datiScultura(sculturaDelMese(mese))"
+            :key="sculturaDelMese(mese)"
+            ref="postoScultura"
+            class="scultura"
+            :class="{ 'in-volo': inVolo }"
+            :aria-label="`${datiScultura(sculturaDelMese(mese)).nome}: cambia scultura`"
+            @click="arreda = true"
+          >
+            <StatuaMuseo :id="sculturaDelMese(mese)" :viva="!inVolo" />
+          </button>
+        </Transition>
+
         <p v-if="utente.id && !idee.length" class="vuoto">
           <template v-if="statoDiario === 'carica'">Sto aprendo il tuo museo…</template>
           <template v-else-if="statoDiario === 'errore'">
@@ -138,6 +182,14 @@ async function elimina(idea) {
 
     <button class="pulsante tondo aiuto" aria-label="Come funziona il diario" @click="guida = true">?</button>
 
+    <button class="pulsante tondo pennello" aria-label="Scegli una scultura per il museo" @click="seDentro(() => (arreda = true))">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M27.5 3.5C22 6.5 16 12 12.8 16.8L16 20C21 16.5 26 10.5 28.5 4.5Z" fill="#f7c873" />
+        <path d="M12.8 16.8 9.8 19.2 13.6 23 16 20Z" fill="#fffaf2" />
+        <path d="M9.8 19.2C6.5 19.5 6.8 23.5 3.5 26.5 7.5 28.5 13.5 27.5 13.6 23Z" fill="#c9507f" />
+      </svg>
+    </button>
+
     <div class="mese">
       <p :key="mese.getTime()" class="cartello" aria-live="polite">{{ nomeMese(mese) }}</p>
       <button class="calendario" aria-label="Archivio: scegli il mese" @click="archivio = true">
@@ -145,7 +197,7 @@ async function elimina(idea) {
       </button>
     </div>
 
-    <button class="pulsante tondo aggiungi" aria-label="Aggiungi un'idea" @click="aggiungi">+</button>
+    <button class="pulsante tondo aggiungi" aria-label="Aggiungi un'idea" @click="seDentro(() => (nuova = true))">+</button>
 
     <div class="frecce">
       <button class="pulsante tondo" aria-label="Mese precedente" @click="cambia(-1)">‹</button>
@@ -169,6 +221,13 @@ async function elimina(idea) {
       @chiudi="aperta = null"
       @elimina="elimina"
     />
+    <ScegliScultura
+      v-if="arreda"
+      :mese="mese"
+      :posto="immaginePosto"
+      @volo="volo"
+      @chiudi="arreda = false"
+    />
     <GuidaDiario v-if="guida" @chiudi="guida = false" />
     <ArchivioMesi v-if="archivio" :mese="mese" @chiudi="archivio = false" @vai="vai" />
     <NuovaIdea v-if="nuova" @chiudi="nuova = false" @aggiunta="aggiunta" />
@@ -187,6 +246,40 @@ async function elimina(idea) {
 .sala {
   position: absolute;
   inset: 0;
+}
+
+/* La scultura sta sempre qui, sul pavimento a destra */
+.scultura {
+  position: absolute;
+  right: 160px;
+  bottom: 1.6%;
+  container-type: size;
+  width: min(16vw, 210px);
+  height: 40%;
+  transform-origin: 50% 100%;
+  transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+  pointer-events: none;
+}
+
+.scultura:hover {
+  transform: scale(1.03) rotate(1.5deg);
+}
+
+.scultura:focus-visible {
+  outline: 3px solid #fffaf2;
+  border-radius: 14px;
+}
+
+.in-volo {
+  visibility: hidden;
+}
+
+.posa-leave-active {
+  transition: opacity 0.2s;
+}
+
+.posa-leave-to {
+  opacity: 0;
 }
 
 /* Cambiando mese si passa nella sala accanto */
@@ -373,6 +466,24 @@ async function elimina(idea) {
   right: 26px;
 }
 
+.pulsante.pennello {
+  --colore: #fdeec2;
+  --scuro: #f0d489;
+
+  position: absolute;
+  top: 88px;
+  right: 26px;
+  display: grid;
+  place-items: center;
+}
+
+.pennello svg {
+  width: 62%;
+  stroke: #4b4549;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
 .pulsante.aggiungi {
   --colore: #fae1ea;
   --scuro: #e9a9c3;
@@ -454,6 +565,13 @@ async function elimina(idea) {
   }
 }
 
+@media (max-width: 720px) {
+  .scultura {
+    right: 152px;
+    width: 82px;
+  }
+}
+
 @media (max-width: 600px) {
   /* Sul telefono il mese sta in alto a sinistra, il calendario resta in basso */
   .mese {
@@ -479,6 +597,11 @@ async function elimina(idea) {
     right: 12px;
   }
 
+  .pulsante.pennello {
+    top: 68px;
+    right: 12px;
+  }
+
   .pulsante.tondo {
     width: 42px;
     height: 42px;
@@ -491,9 +614,20 @@ async function elimina(idea) {
     font-size: 52px;
   }
 
+  /* Le frecce salgono accanto al mese e lasciano il pavimento alla scultura */
   .frecce {
-    right: 12px;
-    gap: 10px;
+    top: 12px;
+    right: auto;
+    bottom: auto;
+    left: 184px;
+    gap: 8px;
+  }
+
+  .scultura {
+    right: 10px;
+    bottom: 1%;
+    width: 27vw;
+    height: 23%;
   }
 }
 
@@ -501,6 +635,10 @@ async function elimina(idea) {
   .cartello,
   .pulsante.aggiungi {
     animation: none;
+  }
+
+  .scultura {
+    animation: none !important;
   }
 
   .sala {
